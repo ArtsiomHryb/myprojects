@@ -9,6 +9,7 @@ from core.memory.store import MemoryStore
 from core.memory.memgov import MemGov
 from core.memory.retrieval import retrieval_for_prompt
 from core.memory.extract import extract_facts, persist_facts
+from core.models.routing import classify_tier
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -58,10 +59,14 @@ def escalation_node(state: GraphState):
     memory_ctx = retrieval_for_prompt(memory_store, user_msg)
     base = JARVIS_SYSTEM_PROMPT + ("\n\n" + memory_ctx if memory_ctx else "")
     messages = [{"role": "system", "content": base}] + history
-    response_text = cloud_client.chat(messages, max_tokens=1024, temperature=0.7)
+
+    tier = classify_tier(user_msg)
+    logger.info(f"escalation: tier={tier}")
+    response_text = cloud_client.chat(messages, tier=tier, max_tokens=1024, temperature=0.7)
+
     return {
         "messages": [{"role": "assistant", "content": response_text}],
-        "resolution": "escalated_cloud",
+        "resolution": f"escalated_tier{tier}",
     }
 
 
