@@ -9,11 +9,33 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
+CODE_MODE_ADDON = (
+    "\n\nРежим: КОД. Сейчас пользователь просит код. "
+    "Пиши ПОЛНЫЙ рабочий код в ```python блоках. "
+    "Не задавай уточняющих вопросов — выбери разумные допущения и напиши код. "
+    "Никаких псевдокодов, никаких 'а вот если бы'. "
+    "Комментарии в коде — коротко, по делу. Без болтовни до и после кода."
+)
+
+
 def local_phi_node(state: GraphState):
     logger.info("--- УЗЕЛ: local_phi ---")
+    intent = state.get("intent", "chat")
     history = trim_history(state["messages"], phi_model.tokenizer)
-    messages = [{"role": "system", "content": JARVIS_SYSTEM_PROMPT}] + history
-    response_text = phi_model.chat(messages, max_tokens=1024)
+
+    if intent == "code":
+        system_prompt = JARVIS_SYSTEM_PROMPT + CODE_MODE_ADDON
+        temp = 0.2
+        max_tok = 1500
+    else:
+        system_prompt = JARVIS_SYSTEM_PROMPT
+        temp = 0.7
+        max_tok = 1024
+
+    logger.info(f"local_phi: intent={intent!r}, temp={temp}, max_tokens={max_tok}")
+
+    messages = [{"role": "system", "content": system_prompt}] + history
+    response_text = phi_model.chat(messages, max_tokens=max_tok, temp=temp)
     return {"messages": [{"role": "assistant", "content": response_text}]}
 
 
@@ -30,7 +52,7 @@ def escalation_node(state: GraphState):
 
 def finalize_node(state: GraphState):
     logger.info("--- УЗЕЛ: finalize ---")
-    return {}  # ФИКС: пустая дельта, не весь state
+    return {}
 
 
 workflow = StateGraph(GraphState)

@@ -42,7 +42,7 @@ def _parse_json_lenient(text: str) -> dict:
 
 
 class PhiMLX:
-    def __init__(self, model_path: str = "mlx-community/Phi-4-mini-instruct-4bit"):
+    def __init__(self, model_path: str = "mlx-community/Qwen2.5-Coder-3B-Instruct-4bit"):
         limit_bytes = int(1.8 * 1024**3)
         mx.set_cache_limit(limit_bytes)
         logger.info(f"Установлен лимит кэша MLX: {limit_bytes / 1024**3:.2f} GB")
@@ -79,12 +79,12 @@ class PhiMLX:
             logger.error(f"Не удалось распарсить ответ: {e}")
             return {"intent": "chat"}
 
-    def chat(self, messages: list, max_tokens: int = 1024) -> str:
+    def chat(self, messages: list, max_tokens: int = 1024, temp: float = 0.7) -> str:
         """Диалоговая генерация с полным списком сообщений (system + history)."""
         prompt = self.tokenizer.apply_chat_template(
             messages, tokenize=False, add_generation_prompt=True
         )
-        sampler = make_sampler(temp=0.7)
+        sampler = make_sampler(temp=temp)
         return generate(
             self.model, self.tokenizer,
             prompt=prompt,
