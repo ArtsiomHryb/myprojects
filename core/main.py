@@ -44,7 +44,10 @@ def local_phi_node(state: GraphState):
     logger.info(f"local_phi: intent={intent!r}, temp={temp}, memory={'yes' if memory_ctx else 'no'}")
     messages = [{"role": "system", "content": system_prompt}] + history
     response_text = phi_model.chat(messages, max_tokens=max_tok, temp=temp)
-    return {"messages": [{"role": "assistant", "content": response_text}]}
+    return {
+        "messages": [{"role": "assistant", "content": response_text}],
+        "resolution": "local",
+    }
 
 
 def escalation_node(state: GraphState):
