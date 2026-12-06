@@ -22,7 +22,7 @@ def fresh_state():
 
 def run():
     print("\n=== Джарвис (голосовой режим) ===")
-    print("Enter → говори → Enter → ответ. Ctrl+C — выход.\n")
+    print("Enter -> говори -> Enter -> ответ. Ctrl+C — выход.\n")
     state = fresh_state()
 
     try:

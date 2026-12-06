@@ -37,19 +37,18 @@ def test_transcribe_empty_audio():
     assert transcribe(np.zeros((0,), dtype="float32")) == ""
 
 
-def test_transcribe_mocked_mlx_whisper():
-    """Транскрипция без реальной загрузки модели — через мок."""
+def test_transcribe_accepts_numpy_directly():
     from core.voice.stt import transcribe
-
-    fake_result = {"text": "  привет мир  "}
     fake_module = MagicMock()
-    fake_module.transcribe.return_value = fake_result
-
+    fake_module.transcribe.return_value = {"text": "  привет мир  "}
     with patch.dict("sys.modules", {"mlx_whisper": fake_module}):
-        audio = np.zeros((16000,), dtype="float32")  # 1 сек тишины
+        audio = np.zeros((16000,), dtype="float32")
         result = transcribe(audio, model="fake", language="ru")
         assert result == "привет мир"
-        fake_module.transcribe.assert_called_once()
+        # проверяем, что передали numpy-массив, а не путь
+        call_args = fake_module.transcribe.call_args
+        first_arg = call_args[0][0] if call_args[0] else call_args[1].get("audio")
+        assert isinstance(first_arg, np.ndarray)
 
 
 def test_transcribe_strips_whitespace():
@@ -68,3 +67,14 @@ def test_transcribe_handles_missing_text_field():
     with patch.dict("sys.modules", {"mlx_whisper": fake_module}):
         result = transcribe(np.zeros((16000,), dtype="float32"), model="fake", language="ru")
         assert result == ""
+
+
+def test_transcribe_converts_dtype():
+    from core.voice.stt import transcribe
+    fake_module = MagicMock()
+    fake_module.transcribe.return_value = {"text": "ok"}
+    with patch.dict("sys.modules", {"mlx_whisper": fake_module}):
+        audio_int16 = np.zeros((16000,), dtype=np.int16)
+        transcribe(audio_int16, model="fake", language="ru")
+        passed = fake_module.transcribe.call_args[0][0]
+        assert passed.dtype == np.float32
