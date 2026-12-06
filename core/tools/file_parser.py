@@ -2,7 +2,8 @@ import csv
 import json
 import logging
 from pathlib import Path
-from core.tools.pdf_parser import chunk_text
+from core.tools.pdf_parser import chunk_text, extract_text_with_ocr_fallback
+from core.tools.ocr import ocr_image
 
 logger = logging.getLogger(__name__)
 
@@ -16,15 +17,12 @@ def _extract_md(path):
 
 
 def _extract_pdf(path):
-    import fitz
-    doc = fitz.open(path)
-    pages = []
-    for i, page in enumerate(doc, start=1):
-        t = page.get_text()
-        if t.strip():
-            pages.append(f"\n[Страница {i}]\n{t}")
-    doc.close()
-    return "".join(pages)
+    text, _ = extract_text_with_ocr_fallback(path)
+    return text
+
+
+def _extract_image(path):
+    return ocr_image(path)
 
 
 def _extract_docx(path):
@@ -145,6 +143,11 @@ TEXT_EXTRACTORS = {
     ".html": _extract_html,
     ".htm": _extract_html,
     ".epub": _extract_epub,
+    ".png": _extract_image,
+    ".jpg": _extract_image,
+    ".jpeg": _extract_image,
+    ".tiff": _extract_image,
+    ".bmp": _extract_image,
 }
 
 
@@ -157,10 +160,13 @@ def parse_file(path: str) -> dict:
     text = ""
     structured = {}
 
+    extraction_method = None
     if suffix == ".csv":
         text, structured = _extract_csv_struct(str(p))
     elif suffix == ".json":
         text, structured = _extract_json_struct(str(p))
+    elif suffix == ".pdf":
+        text, extraction_method = extract_text_with_ocr_fallback(str(p))
     elif suffix in TEXT_EXTRACTORS:
         text = TEXT_EXTRACTORS[suffix](str(p))
     else:
@@ -180,4 +186,5 @@ def parse_file(path: str) -> dict:
         "char_count": len(text),
         "chunk_count": len(chunks),
         "structured": structured,
+        "extraction_method": extraction_method,
     }
