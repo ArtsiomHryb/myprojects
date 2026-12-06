@@ -1,9 +1,14 @@
 import sqlite3
+import numpy as np
 import json
 import logging
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
+
+from core.memory.embeddings import (
+    embed_passages, embed_query, vec_to_blob, blob_to_vec,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -46,6 +51,7 @@ class DocumentStore:
         for sql in (
             "ALTER TABLE documents ADD COLUMN file_type TEXT DEFAULT 'pdf'",
             "ALTER TABLE documents ADD COLUMN structured_metadata TEXT",
+            "ALTER TABLE document_chunks ADD COLUMN embedding BLOB",
         ):
             try:
                 cur.execute(sql)
@@ -70,10 +76,24 @@ class DocumentStore:
             (title, path, full_text, len(full_text), len(chunks), now, file_type, struct_json),
         )
         doc_id = cur.lastrowid
+
+        # Эмбеддинги — батчами, чтобы не жечь память
+        vectors = None
+        try:
+            logger.info(f"Индексация {len(chunks)} чанков...")
+            vectors = embed_passages(chunks)
+            logger.info(f"Эмбеддинги готовы: shape={vectors.shape}")
+        except Exception as e:
+            logger.warning(f"Эмбеддинги не удались ({e}) — индексирую только текст")
+
         for i, chunk in enumerate(chunks):
+            emb_blob = None
+            if vectors is not None and i < len(vectors):
+                emb_blob = vec_to_blob(vectors[i])
             cur.execute(
-                "INSERT INTO document_chunks (document_id, chunk_index, text) VALUES (?, ?, ?)",
-                (doc_id, i, chunk),
+                "INSERT INTO document_chunks (document_id, chunk_index, text, embedding) "
+                "VALUES (?, ?, ?, ?)",
+                (doc_id, i, chunk, emb_blob),
             )
         self._conn.commit()
         logger.info(f"Документ добавлен: {title} (id={doc_id}, type={file_type}, chunks={len(chunks)})")
@@ -85,7 +105,8 @@ class DocumentStore:
                     "FROM documents ORDER BY added_at DESC")
         return [dict(r) for r in cur.fetchall()]
 
-    def search_chunks(self, query: str, limit: int = 3, doc_id: Optional[int] = None) -> list:
+    def _keyword_search(self, query: str, limit: int,
+                        doc_id: Optional[int]) -> list:
         tokens = [t for t in query.lower().split() if len(t) > 2]
         if not tokens:
             return []
@@ -96,7 +117,7 @@ class DocumentStore:
             where = f"({where}) AND c.document_id = ?"
             params.append(doc_id)
         cur.execute(
-            f"SELECT c.id, c.text, c.document_id, c.chunk_index, d.title "
+            f"SELECT c.id, c.text, c.document_id, c.chunk_index, d.title, c.embedding "
             f"FROM document_chunks c JOIN documents d ON c.document_id = d.id "
             f"WHERE {where} LIMIT ?",
             params + [limit * 3],
@@ -104,9 +125,71 @@ class DocumentStore:
         rows = [dict(r) for r in cur.fetchall()]
         for r in rows:
             t = r["text"].lower()
-            r["score"] = sum(1 for tok in tokens if tok in t)
-        rows.sort(key=lambda r: r["score"], reverse=True)
-        return rows[:limit]
+            r["kw_score"] = sum(1 for tok in tokens if tok in t)
+        rows.sort(key=lambda r: r["kw_score"], reverse=True)
+        return rows
+
+    def _semantic_search(self, query: str, limit: int,
+                         doc_id: Optional[int]) -> list:
+        try:
+            q_vec = embed_query(query)
+        except Exception as e:
+            logger.warning(f"Semantic search недоступен ({e})")
+            return []
+
+        cur = self._conn.cursor()
+        sql = ("SELECT c.id, c.text, c.document_id, c.chunk_index, d.title, c.embedding "
+               "FROM document_chunks c JOIN documents d ON c.document_id = d.id "
+               "WHERE c.embedding IS NOT NULL")
+        params = []
+        if doc_id is not None:
+            sql += " AND c.document_id = ?"
+            params.append(doc_id)
+        cur.execute(sql, params)
+        rows = cur.fetchall()
+        if not rows:
+            return []
+
+        scored = []
+        for r in rows:
+            d = dict(r)
+            emb = blob_to_vec(d["embedding"])
+            if emb.shape[0] != q_vec.shape[0]:
+                continue
+            d["sem_score"] = float(np.dot(q_vec, emb))
+            scored.append(d)
+        scored.sort(key=lambda x: x["sem_score"], reverse=True)
+        return scored[:limit * 3]
+
+    def search_chunks(self, query: str, limit: int = 3,
+                      doc_id: Optional[int] = None) -> list:
+        if not query.strip():
+            return []
+
+        kw = self._keyword_search(query, limit, doc_id)
+        sem = self._semantic_search(query, limit, doc_id)
+
+        # RRF (Reciprocal Rank Fusion) — k=60 стандарт
+        K = 60
+        scores = {}
+        data = {}
+        for rank, r in enumerate(kw):
+            rid = r["id"]
+            scores[rid] = scores.get(rid, 0) + 1.0 / (K + rank + 1)
+            data[rid] = r
+        for rank, r in enumerate(sem):
+            rid = r["id"]
+            scores[rid] = scores.get(rid, 0) + 1.0 / (K + rank + 1)
+            data[rid] = r
+
+        ranked = sorted(scores.items(), key=lambda x: x[1], reverse=True)[:limit]
+        result = []
+        for rid, score in ranked:
+            row = data[rid].copy()
+            row.pop("embedding", None)
+            row["rrf_score"] = score
+            result.append(row)
+        return result
 
     def get_document(self, doc_id: int) -> Optional[dict]:
         cur = self._conn.cursor()
