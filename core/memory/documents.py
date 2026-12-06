@@ -166,6 +166,12 @@ class DocumentStore:
         if not query.strip():
             return []
 
+        # Guard: без осмысленных токенов (>2 символов) — не ищем.
+        # Иначе semantic search вернёт top-K на любой мусор вроде «и я он».
+        tokens = [t for t in query.lower().split() if len(t) > 2]
+        if not tokens:
+            return []
+
         kw = self._keyword_search(query, limit, doc_id)
         sem = self._semantic_search(query, limit, doc_id)
 

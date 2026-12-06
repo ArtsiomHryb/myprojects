@@ -29,7 +29,8 @@ def _get_model(model_name: Optional[str] = None):
     logger.info(f"Загрузка embedder: {name}")
     _model = SentenceTransformer(name, device="cpu")
     _model_name = name
-    logger.info(f"Embedder загружен (dim={_model.get_sentence_embedding_dimension()})")
+    dim = _model.get_embedding_dimension() if hasattr(_model, 'get_embedding_dimension') else _model.get_sentence_embedding_dimension()
+    logger.info(f"Embedder загружен (dim={dim})")
     return _model
 
 
