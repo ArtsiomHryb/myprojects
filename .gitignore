@@ -2,3 +2,7 @@
 __pycache__/
 *.pyc
 .env
+test.csv
+*.csv # если не хочешь все CSV в репо
+data/sessions/
+data/*.db
