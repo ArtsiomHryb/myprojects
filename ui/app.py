@@ -22,7 +22,7 @@ def _badge(resolution):
     return ft.Container(
         content=ft.Text(label, size=10, color=ft.Colors.WHITE, weight=ft.FontWeight.BOLD),
         bgcolor=color,
-        padding=ft.padding.symmetric(horizontal=6, vertical=2),
+        padding=ft.Padding.symmetric(horizontal=6, vertical=2),
         border_radius=4,
     )
 
@@ -89,7 +89,7 @@ class JarvisApp:
                     content=ft.Row([
                         ft.Text(
                             s["title"][:28], size=12, expand=True,
-                            color=ft.Colors.BLUE_700 if active else ft.Colors.BLACK87,
+                            color=ft.Colors.BLUE_700 if active else ft.Colors.BLACK_87,
                             weight=ft.FontWeight.BOLD if active else ft.FontWeight.NORMAL,
                         ),
                         ft.IconButton(
@@ -97,7 +97,7 @@ class JarvisApp:
                             on_click=lambda e, sid=s["id"]: self._delete_session(sid),
                         ),
                     ], spacing=0),
-                    padding=ft.padding.symmetric(horizontal=8, vertical=6),
+                    padding=ft.Padding.symmetric(horizontal=8, vertical=6),
                     bgcolor=ft.Colors.BLUE_50 if active else None,
                     border_radius=4,
                     on_click=lambda e, sid=s["id"]: self._switch_session(sid),
@@ -215,21 +215,21 @@ class JarvisApp:
                 ft.Row([
                     ft.IconButton(ft.Icons.ADD, icon_color=ft.Colors.WHITE,
                                   tooltip="Новая сессия", on_click=self._new_session),
-                    ft.IconButton(ft.Icons.BROOM, icon_color=ft.Colors.WHITE,
+                    ft.IconButton(ft.Icons.CLEANING_SERVICES, icon_color=ft.Colors.WHITE,
                                   tooltip="Очистить память", on_click=self._clear_memory),
                     ft.IconButton(ft.Icons.LIST, icon_color=ft.Colors.WHITE,
                                   tooltip="Показать факты", on_click=self._show_facts),
                 ], spacing=0),
             ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
             bgcolor=ft.Colors.BLUE_GREY_900,
-            padding=ft.padding.symmetric(horizontal=16, vertical=10),
+            padding=ft.Padding.symmetric(horizontal=16, vertical=10),
         )
 
         sidebar = ft.Container(
             content=ft.Column([
                 ft.Container(
                     content=ft.Text("Сессии", size=13, weight=ft.FontWeight.BOLD),
-                    padding=ft.padding.only(left=8, top=8, bottom=4),
+                    padding=ft.Padding.only(left=8, top=8, bottom=4),
                 ),
                 self.sessions_column,
             ]),
@@ -245,7 +245,7 @@ class JarvisApp:
                     content=ft.Row([self.input, self.send_btn], spacing=8),
                     padding=10,
                 ),
-                ft.Container(content=self.status, padding=ft.padding.only(left=15, bottom=6)),
+                ft.Container(content=self.status, padding=ft.Padding.only(left=15, bottom=6)),
             ], expand=True, spacing=0),
             expand=True,
         )
@@ -264,4 +264,4 @@ def main(page: ft.Page):
 
 
 if __name__ == "__main__":
-    ft.app(target=main)
+    ft.run(main)
