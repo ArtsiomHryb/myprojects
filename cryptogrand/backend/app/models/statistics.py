@@ -52,4 +52,3 @@ class Statistics(BaseModel):
     top_counterparties: list[CounterpartyStat]
     fees_by_day: list[FeeBucket]
     activity_heatmap: list[HeatmapCell]
-    

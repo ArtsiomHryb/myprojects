@@ -49,4 +49,3 @@ class Summary(BaseModel):
     active_period_days: int
     days_since_last_tx: int | None
     is_currently_active: bool
-    

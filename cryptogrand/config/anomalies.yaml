@@ -1,0 +1,26 @@
+new_counterparty:
+  enabled: true
+  warmup: 10
+  max_counterparties_threshold: 1000
+  severity: medium
+
+amount_outlier:
+  enabled: true
+  k: 3.0
+  min_samples: 5
+  severity: medium
+
+deep_trace_tree:
+  enabled: true
+  max_depth: 5
+  severity: low
+
+high_revert_rate:
+  enabled: true
+  min_count: 10
+  max_fail_rate: 0.3
+  severity: medium
+
+sanctioned_counterparty:
+  enabled: true
+  severity: high

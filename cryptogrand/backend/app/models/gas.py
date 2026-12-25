@@ -9,4 +9,3 @@ class GasAnalysis(BaseModel):
     most_expensive_tx: str | None
     most_expensive_fee_wei: str | None
     tx_count: int
-    

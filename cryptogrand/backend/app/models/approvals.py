@@ -20,4 +20,3 @@ class ApprovalAnalysis(BaseModel):
     unlimited_count: int
     unique_spenders: int
     unique_tokens: int
-    

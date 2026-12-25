@@ -10,4 +10,3 @@ class LogEntry(BaseModel):
     event_name: str | None = None
     decoded: bool = False
     args: dict | None = None
-    

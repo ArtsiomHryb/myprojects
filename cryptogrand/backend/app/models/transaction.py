@@ -30,4 +30,3 @@ class Transaction(BaseModel):
     method: MethodInfo | None = None
     transfers: list[Transfer] = Field(default_factory=list)
     direction: Literal["in", "out", "mixed", "self"]
-    

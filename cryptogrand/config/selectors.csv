@@ -1,0 +1,11 @@
+hex_signature,text_signature
+0xa9059cbb,transfer(address,uint256)
+0x23b872dd,transferFrom(address,address,uint256)
+0x095ea7b3,approve(address,uint256)
+0x70a08231,balanceOf(address)
+0x18160ddd,totalSupply()
+0xdd62ed3e,allowance(address,address)
+0x2e1a7d4d,withdraw(uint256)
+0xd0e30db0,deposit()
+0x38ed1739,swapExactTokensForTokens(uint256,uint256,address[],address,uint256)
+0x7ff36ab5,swapExactETHForTokens(uint256,address[],address,uint256)
